@@ -447,6 +447,13 @@ def has_project_owner(project, owner_id):
     return (variables.get("NATMAP_MANAGER_ID") or {}).get("value") == owner_id
 
 
+def uses_http_socket(project):
+    production = (project.get("deployment_configs") or {}).get("production") or {}
+    variables = production.get("env_vars") or {}
+    # Projects created before this setting existed have no transport preference.
+    return (variables.get("NATMAP_HTTP_TRANSPORT") or {}).get("value") != "fetch"
+
+
 class PagesProjects:
     def __init__(self, platform=None):
         self.platform = platform if platform is not None else default_platform()
@@ -555,10 +562,12 @@ class PagesProjects:
             raise CloudflareError("无法确认临时项目仍为空项目。")
         self.api(token, f"/{name}", method="DELETE", missing_ok=True)
 
-    def deploy(self, name, owner_id, branch, *, web_mode="redirect", proxy_origin="", record_name=None, https_only=False):
+    def deploy(self, name, owner_id, branch, *, web_mode="redirect", proxy_origin="", record_name=None,
+               https_only=False, http_socket=True):
         public_vars = {"NATMAP_PROJECT": name if record_name is None else record_name,
                        "NATMAP_MANAGER_ID": owner_id, "NATMAP_WEB_MODE": web_mode,
-                       "NATMAP_PROXY_ORIGIN": proxy_origin, "NATMAP_HTTPS_ONLY": "1" if https_only else "0"}
+                       "NATMAP_PROXY_ORIGIN": proxy_origin, "NATMAP_HTTPS_ONLY": "1" if https_only else "0",
+                       "NATMAP_HTTP_TRANSPORT": "socket" if http_socket else "fetch"}
         TEMP_DIR.mkdir(parents=True, exist_ok=True)
         with TemporaryDirectory(prefix="natmap-pages-", dir=TEMP_DIR) as directory:
             folder = Path(directory)
@@ -581,9 +590,13 @@ class PagesProjects:
         )
 
     @staticmethod
-    def matches_web_access(project, web_mode, proxy_origin, *, https_only=False):
+    def matches_web_access(project, web_mode, proxy_origin, *, https_only=False, http_socket=None):
         production = (project.get("deployment_configs") or {}).get("production") or {}
         variables = production.get("env_vars") or {}
+        if http_socket is not None and web_mode == "proxy" and not https_only:
+            transport = (variables.get("NATMAP_HTTP_TRANSPORT") or {}).get("value")
+            if transport != ("socket" if http_socket else "fetch"):
+                return False
         return (
             (variables.get("NATMAP_WEB_MODE") or {}).get("value") == web_mode
             and ((variables.get("NATMAP_PROXY_ORIGIN") or {}).get("value") or "") == proxy_origin
@@ -600,7 +613,8 @@ class PagesProjects:
         if not branch:
             raise CloudflareError("Pages 项目没有可确认的生产分支。")
         variables = project["deployment_configs"]["production"].get("env_vars") or {}
-        if self.matches_web_access(project, web_mode, proxy_origin, https_only=https_only):
+        http_socket = uses_http_socket(project)
+        if self.matches_web_access(project, web_mode, proxy_origin, https_only=https_only, http_socket=http_socket):
             return
         record_name = (variables.get("NATMAP_PROJECT") or {}).get("value") or ""
         if owner_id and record_name != name:
@@ -608,10 +622,10 @@ class PagesProjects:
         if not owner_id:
             self.prepare_database(token, check_legacy=True)
         self.deploy(name, owner_id, branch, web_mode=web_mode, proxy_origin=proxy_origin,
-                    record_name=record_name, https_only=https_only)
+                    record_name=record_name, https_only=https_only, http_socket=http_socket)
         deployed = self.api(self.token(), f"/{name}")
         if (not self.matches_deployment(deployed, host, owner_id)
-            or not self.matches_web_access(deployed, web_mode, proxy_origin, https_only=https_only)):
+            or not self.matches_web_access(deployed, web_mode, proxy_origin, https_only=https_only, http_socket=http_socket)):
             raise CloudflareError("Pages 尚未确认入口方式更新，请重试。")
 
     def deploy_remote_lookup(self, name, entry, owner_id, *, web_mode="redirect", proxy_origin=""):
@@ -624,7 +638,8 @@ class PagesProjects:
             raise CloudflareError("这个 Pages 项目的生产分支已变更，请在 Cloudflare 中检查项目配置。")
         if self.remote_lookup_deployed(entry):
             return
-        self.deploy(name, owner_id, "main", web_mode=web_mode, proxy_origin=proxy_origin)
+        self.deploy(name, owner_id, "main", web_mode=web_mode, proxy_origin=proxy_origin,
+                    http_socket=uses_http_socket(project))
         if not self.matches_deployment(self.api(self.token(), f"/{name}"), host, owner_id):
             raise CloudflareError("外网链接部署后校验失败，请重试。")
 
@@ -646,7 +661,7 @@ class PagesProjects:
 
         token = self.token()
         expected_host = f"{name}.pages.dev"
-        public_vars = {"NATMAP_PROJECT": name, "NATMAP_MANAGER_ID": owner_id}
+        public_vars = {"NATMAP_PROJECT": name, "NATMAP_MANAGER_ID": owner_id, "NATMAP_HTTP_TRANSPORT": "socket"}
         project = self.api(token, f"/{name}", missing_ok=True)
         created = project is None
         if created:
@@ -673,10 +688,12 @@ class PagesProjects:
             raise PagesNameUnavailable(message)
 
         self.prepare_database(token)
-        self.deploy(name, owner_id, "main", web_mode=web_mode, proxy_origin=proxy_origin, https_only=https_only)
+        http_socket = uses_http_socket(project)
+        self.deploy(name, owner_id, "main", web_mode=web_mode, proxy_origin=proxy_origin,
+                    https_only=https_only, http_socket=http_socket)
 
         deployed = self.api(self.token(), f"/{name}")
         if (not self.matches_deployment(deployed, expected_host, owner_id)
-            or not self.matches_web_access(deployed, web_mode, proxy_origin, https_only=https_only)):
+            or not self.matches_web_access(deployed, web_mode, proxy_origin, https_only=https_only, http_socket=http_socket)):
             raise CloudflareError("Pages 配置校验失败，请重试创建。")
         return f"https://{expected_host}"

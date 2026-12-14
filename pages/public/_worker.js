@@ -1,3 +1,6 @@
+import { connect } from "cloudflare:sockets";
+import { fetchHttpOrigin, shouldUseHttpSocket } from "./http-origin.js";
+
 const UPDATE_PATH = "/_natmap";
 const COMMAND_PATH = "/_natmap/remote";
 const DEVICES_PATH = "/_natmap/tcp-devices";
@@ -124,7 +127,7 @@ async function resolveOriginAddresses(host, type) {
   return result.Answer ?? [];
 }
 
-async function webUpstream(visitor, origin, env) {
+async function webUpstream(visitor, origin, env, useSocket) {
   const upstream = new URL(origin);
   if (origin.protocol === "https:") {
     const hostname = env.NATMAP_PROXY_ORIGIN;
@@ -146,7 +149,7 @@ async function webUpstream(visitor, origin, env) {
       throw new Error("HTTPS 回源域名的 DNS 记录需要指向当前 NATMap 公网 IPv4。");
     }
     upstream.hostname = hostname;
-  } else {
+  } else if (!useSocket) {
     upstream.hostname = origin.hostname.replaceAll(".", "-") + ".sslip.io";
   }
   upstream.pathname = visitor.pathname;
@@ -154,7 +157,7 @@ async function webUpstream(visitor, origin, env) {
   return upstream;
 }
 
-async function proxyWeb(request, visitor, origin, upstream) {
+async function proxyWeb(request, visitor, origin, upstream, useSocket) {
   const headers = new Headers(request.headers);
   headers.set("Host", origin.protocol === "https:" ? upstream.host : origin.host);
   headers.set("X-Forwarded-Host", visitor.host);
@@ -167,10 +170,14 @@ async function proxyWeb(request, visitor, origin, upstream) {
 
   let response;
   try {
-    response = await fetch(upstream, {
-      method: request.method, headers, body: request.body,
-      redirect: "manual", cache: "no-store",
-    });
+    if (useSocket) {
+      response = await fetchHttpOrigin(request, upstream, headers, connect);
+    } else {
+      response = await fetch(upstream, {
+        method: request.method, headers, body: request.body,
+        redirect: "manual", cache: "no-store",
+      });
+    }
   } catch {
     return proxyError("暂时无法连接目标网页服务，请检查公网映射和回源证书。");
   }
@@ -328,13 +335,14 @@ export default {
     if (proxy || httpsOnly) {
       const origin = parseUrl(location);
       if (!origin || !isPublicIPv4(origin.hostname)) return proxyError("暂无有效的公网回源地址。");
+      const useSocket = shouldUseHttpSocket(request, origin, env);
       let upstream;
       try {
-        upstream = await webUpstream(visitor, origin, env);
+        upstream = await webUpstream(visitor, origin, env, useSocket);
       } catch (error) {
         return proxyError(error.message);
       }
-      return proxy ? proxyWeb(request, visitor, origin, upstream) : redirectWeb(upstream.href);
+      return proxy ? proxyWeb(request, visitor, origin, upstream, useSocket) : redirectWeb(upstream.href);
     }
     return redirectWeb(location);
   },
