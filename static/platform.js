@@ -1,3 +1,5 @@
+import { postForm, setManagerOnline } from "./requests.js";
+
 const loginButton = document.querySelector("[data-login-button]");
 const loginForm = loginButton.form;
 const loginMessage = document.querySelector("[data-login-message]");
@@ -12,6 +14,17 @@ let loginPoll;
 let loginGeneration = 0;
 let submittingLogin = false;
 let loginRequestError = "";
+const authSource = document.querySelector('select[name="auth_source"]');
+const tokenField = document.querySelector("[data-api-token]");
+
+function syncAuthSource() {
+  const needsToken = authSource.value === "token";
+  tokenField.hidden = !needsToken;
+  tokenField.querySelector("input").disabled = !needsToken;
+}
+
+authSource.addEventListener("change", syncAuthSource);
+syncAuthSource();
 
 function showLoginState(login, wranglerStatus) {
   const busy = ["starting", "waiting", "configuring"].includes(login.phase);
@@ -35,6 +48,7 @@ async function updateLoginStatus() {
   let delay = 2000;
   try {
     const response = await fetch("/platform/login/status", { cache: "no-store" });
+    setManagerOnline(response.ok);
     if (!response.ok) return;
     const { login, wrangler } = await response.json();
     if (generation !== loginGeneration) return;
@@ -68,7 +82,9 @@ async function updateLoginStatus() {
       }
     }
 
-    document.querySelector("[data-wrangler-status]").textContent = wrangler.status;
+    const badge = document.querySelector("[data-wrangler-status]");
+    badge.dataset.state = wrangler.status;
+    if (badge.textContent !== wrangler.status) badge.textContent = wrangler.status;
     document.querySelector("[data-wrangler-expiry]").textContent = wrangler.expires_at;
     document.querySelector("[data-expiry-row]").hidden = !wrangler.expires_at;
     const list = document.querySelector("[data-wrangler-scopes]");
@@ -86,7 +102,7 @@ async function updateLoginStatus() {
     }));
     document.querySelector("[data-no-scopes]").hidden = wrangler.scopes.length > 0;
   } catch {
-    // Keep the last status visible while the local manager is unavailable.
+    setManagerOnline(false);
   } finally {
     if (generation === loginGeneration) loginPoll = window.setTimeout(updateLoginStatus, delay);
   }
@@ -105,9 +121,7 @@ loginForm.addEventListener("submit", async event => {
     message: discover ? "正在获取 Cloudflare 账号和数据库。" : "正在准备 Wrangler，首次使用需要下载登录工具。",
   }, currentStatus);
   try {
-    const response = await fetch(discover ? discoverButton.formAction : loginForm.action, {
-      method: "POST", headers: { Accept: "application/json" }, body: new FormData(loginForm),
-    });
+    const response = await postForm(discover ? discoverButton.formAction : loginForm.action, new FormData(loginForm));
     const result = await response.json();
     if (!response.ok) throw new Error(result.message || "无法开始授权，请重试。");
     showLoginState(result.login, result.wrangler.status);

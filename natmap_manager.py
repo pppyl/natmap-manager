@@ -238,6 +238,47 @@ class RemoteLookup:
     error: str = ""
 
 
+def dashboard_status(phase, detail):
+    """Share the runner's current status between initial HTML and subsequent updates."""
+    label, group = phase, "idle"
+    message = detail
+    address = ""
+    if phase == "运行中":
+        messages = []
+        for line in detail.splitlines():
+            if line.startswith("直连地址 "):
+                address = line.removeprefix("直连地址 ").strip()
+            elif not line.startswith("固定入口 "):
+                messages.append(line)
+        message = "\n".join(messages)
+        group = "pending"
+        for prefix, state in (
+            ("等待本地网页服务", "等待网页"), ("等待本地服务", "等待服务"),
+            ("本地端口", "检测协议"), ("NATMap 正在重连", "正在重连"),
+            ("等待固定入口", "更新入口"), ("等待公网映射", "等待映射"),
+        ):
+            if message.startswith(prefix):
+                label = state
+                break
+        else:
+            if message.startswith("固定入口更新暂未确认"):
+                label, group = "入口待重试", "error"
+            elif address:
+                group = "online"
+            else:
+                label = "等待映射"
+    elif phase in ("创建失败", "启动失败"):
+        group = "error"
+    elif phase in ("正在重启", "正在停止", "创建中"):
+        group = "pending"
+        message = ""
+    return {
+        "phase": phase, "can_stop": phase in ("运行中", "正在重启"),
+        "status_group": group, "status_label": label, "status_message": message,
+        "direct_address": address,
+    }
+
+
 class Manager:
     def __init__(self, settings_file=SETTINGS_FILE, projects_file=PROJECTS_FILE):
         if settings_file == SETTINGS_FILE:
@@ -931,6 +972,8 @@ class Manager:
                     elif lookup and lookup.error:
                         lookup_status = "等待重试"
                         lookup_error = lookup.error
+                phase = task.phase if task else ("待运行" if project.ready else "待创建")
+                detail = task.detail if task else ""
                 rows.append({"slug": project.slug, "name": project.name, "note": project.note, "target_port": project.target_port,
                              "target_host": project.target_host, "display_target_port": running.target_port,
                              "display_target_endpoint": endpoint, "changes_pending": changes_pending,
@@ -943,8 +986,8 @@ class Manager:
                              "remote_lookup_error": lookup_error,
                              "entry": entry, "own_entry": project.entry, "shared_entry": project.shared_entry,
                              "can_share_entry": project.can_share_entry, "ready": project.ready, "busy": busy,
-                             "phase": task.phase if task else ("待运行" if project.ready else "待创建"),
-                             "detail": task.detail if task else "", "error_field": task.error_field if task else "",
+                             "effective_scheme": effective_scheme, **dashboard_status(phase, detail),
+                             "detail": detail, "error_field": task.error_field if task else "",
                              "logs": "\n".join(task.logs) if task else ""})
                 if include_certificate_paths and project.manager_target:
                     rows[-1].update(manager_certificate=project.manager_certificate, manager_private_key=project.manager_private_key)
@@ -1037,7 +1080,9 @@ def create_app(manager, *, remote_project=None, remote_http=False):
 
     @app.get("/status")
     def status():
-        return jsonify(manager.snapshot())
+        response = jsonify(manager.snapshot())
+        response.add_etag()
+        return response.make_conditional(request)
 
     @app.get("/csrf")
     def refresh_csrf():
@@ -1260,6 +1305,11 @@ def create_app(manager, *, remote_project=None, remote_http=False):
     @app.post("/project/<action>")
     def change(action):
         slug = request.form.get("slug", "").strip().lower()
+        inline = (request.form.get("inline") == "1" and request.accept_mimetypes.best == "application/json"
+                  and action in ("mapping", "stop", "start-all", "stop-all"))
+        message = ""
+        category = "message"
+        status = 200
         try:
             if action in ("provision", "mapping"):
                 manager.begin(slug, action)
@@ -1270,21 +1320,27 @@ def create_app(manager, *, remote_project=None, remote_http=False):
                 message = f"已发起 {started} 个项目的启动。"
                 if failed:
                     message += f"{failed} 个项目启动失败，请查看运行日志。"
-                flash(message, "error" if failed else "message")
+                    category = "error"
             elif action == "stop-all":
                 stopped = manager.stop_running_projects()
-                flash(f"已向 {stopped} 个运行中的项目发送停止请求。")
+                message = f"已向 {stopped} 个运行中的项目发送停止请求。"
             elif action == "delete":
                 manager.remove(slug)
-                flash("本机配置已删除。")
+                message = "本机配置已删除。"
             elif action == "import":
                 manager.import_default()
             else:
                 abort(404)
         except (ArgumentTypeError, ValueError) as error:
-            flash(str(error) or "端口必须是整数。", "error")
+            message = str(error) or "端口必须是整数。"
+            category, status = "error", 422
         except OSError:
-            flash("无法保存本机配置，请检查本机文件。", "error")
+            message = "无法保存本机配置，请检查本机文件。"
+            category, status = "error", 500
+        if inline:
+            return jsonify(message=message, error=category == "error"), status
+        if message:
+            flash(message, category)
         return redirect(url_for("index"), code=303)
 
     return app

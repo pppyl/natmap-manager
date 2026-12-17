@@ -1,8 +1,9 @@
+{% from "ui.html" import icon %}
 {% for profile in profiles %}
   <article class="panel profile-card">
     <div class="project-header">
-      <h3>{{ profile.name }}</h3>
-      {% if default_id == profile.id %}<span class="state">默认用于新建</span>{% endif %}
+      <h3>{{ icon('link') }}{{ profile.name }}</h3>
+      {% if default_id == profile.id %}<span class="state default-profile">默认配置</span>{% endif %}
     </div>
     <dl class="platform-info">
       <div><dt>Cloudflare 账号 ID</dt><dd><code>{{ profile.account_id }}</code></dd></div>

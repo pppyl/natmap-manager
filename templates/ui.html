@@ -1,0 +1,69 @@
+{# Shared, self-contained icons for the local dashboard. #}
+{% macro icon(name, cls='') -%}
+  <svg class="icon {{ cls }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#ui-{{ name }}"></use></svg>
+{%- endmacro %}
+
+{% macro masthead(platform=false) %}
+  <svg class="icon-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <defs>
+      <path id="ui-plus" d="M12 5v14M5 12h14"/>
+      <path id="ui-cross" d="m6 6 12 12M18 6 6 18"/>
+      <path id="ui-back" d="M20 12H4m7-7-7 7 7 7"/>
+      <path id="ui-down" d="m6 9 6 6 6-6"/>
+      <path id="ui-up" d="m6 15 6-6 6 6"/>
+      <path id="ui-sort" d="M7 4v16m-4-4 4 4 4-4m6 4V4m-4 4 4-4 4 4"/>
+      <path id="ui-order" d="m3 6 3-3 3 3M6 3v18m-3-3 3 3 3-3M13 5h8m-8 7h8m-8 7h8"/>
+      <path id="ui-search" d="M17.5 10.5a7 7 0 1 1-14 0 7 7 0 0 1 14 0ZM16 16l5 5"/>
+      <path id="ui-play" d="M6 5.5a1.4 1.4 0 0 1 2.1-1.2l11 6.5a1.4 1.4 0 0 1 0 2.4l-11 6.5A1.4 1.4 0 0 1 6 18.5Z"/>
+      <rect id="ui-stop" x="5" y="5" width="14" height="14" rx="2.5"/>
+      <path id="ui-sliders" d="M3 7h3m5 0h10M3 17h10m5 0h3M11 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Zm7 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z"/>
+      <path id="ui-copy" d="M9 10a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2ZM15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/>
+      <path id="ui-check" d="m4 12 5 5L20 6"/>
+      <path id="ui-settings" d="M9.5 3.6 10 2h4l.5 1.6.8 1.5 2.3.9 1.9-.5 2 3.5-1.4 1.5v3l1.4 1.5-2 3.5-1.9-.5-2.3.9-.8 1.5L14 22h-4l-.5-1.6-.8-1.5-2.3-.9-1.9.5-2-3.5 1.4-1.5v-3L2.5 9l2-3.5 1.9.5 2.3-.9ZM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Z"/>
+      <path id="ui-moon" d="M20.5 14a9 9 0 0 1-10.6-11A9 9 0 1 0 20.5 14Z"/>
+      <path id="ui-sun" d="M16.5 12a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0ZM12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4"/>
+      <path id="ui-globe" d="M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 0 1 19 0ZM2.5 12h19M12 2.5q-8.2 9.5 0 19 8.2-9.5 0-19Z"/>
+      <path id="ui-desktop" d="M4 4h16a1.5 1.5 0 0 1 1.5 1.5v10A1.5 1.5 0 0 1 20 17H4a1.5 1.5 0 0 1-1.5-1.5v-10A1.5 1.5 0 0 1 4 4Zm8 13v3m-4 1h8M8 11h8m-3-3 3 3-3 3"/>
+      <path id="ui-server" d="M5 3.5h14q2 0 2 2V9q0 2-2 2H5q-2 0-2-2V5.5q0-2 2-2Zm0 10h14q2 0 2 2V19q0 2-2 2H5q-2 0-2-2v-3.5q0-2 2-2ZM7 7h.1M7 17h.1M11 7h6m-6 10h6"/>
+      <path id="ui-radio" d="M14 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM7.8 7.8a6 6 0 0 0 0 8.4m8.4 0a6 6 0 0 0 0-8.4M5 5a10 10 0 0 0 0 14m14 0a10 10 0 0 0 0-14"/>
+      <path id="ui-shield" d="M12 2 4 5v6c0 5 3.5 8.5 8 11 4.5-2.5 8-6 8-11V5Zm-3.5 10 2.3 2.3 4.7-5"/>
+      <path id="ui-route" d="M8 6a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Zm13 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM8 6h9a3 3 0 0 1 0 6H7a3 3 0 1 0 0 6h9"/>
+      <path id="ui-cloud" d="M7 18.5a5 5 0 1 1 0-10 6.5 6.5 0 0 1 12.5 2 4.1 4.1 0 0 1-1 8Z"/>
+      <path id="ui-link" d="m9 15 6-6M10.5 6.5l2-2A5 5 0 0 1 19.6 11.6l-2.1 2.1m-4 3.8-2 2A5 5 0 0 1 4.4 12.4l2.1-2.1"/>
+      <path id="ui-terminal" d="m4 6 6 6-6 6m9 0h7"/>
+      <path id="ui-folder" d="M3 6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 10h18"/>
+    </defs>
+  </svg>
+  <header class="masthead">
+    <div class="shell masthead-row">
+      <a class="brand" href="{{ url_for('index') }}" aria-label="NATMap 项目管理">
+        <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+          <rect width="40" height="40" rx="11" fill="#4265fb"/>
+          <path d="M10 28V12a2 2 0 0 1 3.45-1.4l13.1 18.8A2 2 0 0 0 30 28V12" fill="none" stroke="#fff" stroke-width="3.7" stroke-linecap="round"/>
+          <circle cx="10" cy="29" r="3.7" fill="#85f2ea" stroke="#4265fb" stroke-width="1.1"/>
+          <circle cx="30" cy="11" r="3.7" fill="#85f2ea" stroke="#4265fb" stroke-width="1.1"/>
+        </svg>
+        NATMap
+      </a>
+      <nav class="masthead-nav" aria-label="管理导航">
+        <span class="health" data-health role="status">管理器在线</span>
+        <button type="button" class="icon-button font-toggle" data-size-toggle title="放大字号" aria-label="放大字号" aria-pressed="false">Aa</button>
+        <button type="button" class="icon-button theme-toggle" data-theme-toggle aria-label="切换深色模式" title="切换深色模式">
+          {{ icon('moon') }}{{ icon('sun') }}
+        </button>
+        {% if platform %}
+          <a href="{{ url_for('index') }}">{{ icon("back") }}返回项目</a>
+        {% else %}
+          <a href="{{ url_for('platform_settings') }}">{{ icon("settings") }}平台配置</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+{% endmacro %}
+
+{% macro copy_button(label, value='', hidden=false) -%}
+  <button type="button" class="icon-button copy-address" data-copy-address="{{ value }}" data-address-label="{{ label }}"
+          aria-label="复制{{ label }}" title="复制{{ label }}"{% if hidden %} hidden{% endif %}>
+    {{ icon('copy') }}{{ icon('check') }}{{ icon('cross') }}
+  </button>
+{%- endmacro %}

@@ -1,33 +1,30 @@
+{% from "ui.html" import masthead, icon %}
 <!doctype html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>平台配置 · NATMap 管理</title>
+  <script src="{{ url_for('static', filename='appearance.js') }}"></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='natmap.css') }}">
-  <script src="{{ url_for('static', filename='platform.js') }}" defer></script>
+  <script type="module" src="{{ url_for('static', filename='platform.js') }}"></script>
 </head>
 <body>
-  <header class="masthead">
-    <div class="shell masthead-row">
-      <div><h1>平台配置</h1><p>Cloudflare 连接与授权</p></div>
-      <nav class="masthead-nav" aria-label="管理导航"><a href="{{ url_for('index') }}">返回项目</a></nav>
+  {{ masthead(platform=true) }}
+  <main class="shell platform-page">
+    <div class="page-heading">
+      <h1>平台配置</h1>
+      <a class="primary action-link" href="{{ url_for('platform_settings', new=1) }}#connection-editor">{{ icon('plus') }}新增配置</a>
     </div>
-  </header>
-  <main class="shell layout">
+    <div class="layout">
     <section aria-labelledby="connections-heading">
       {% for category, message in get_flashed_messages(with_categories=true) %}
         <p class="notice {{ category }}" role="status">{{ message }}</p>
       {% endfor %}
-      <div class="section-heading">
-        <h2 id="connections-heading">连接配置</h2>
-        <a class="secondary action-link" href="{{ url_for('platform_settings', new=1) }}">新增配置</a>
-      </div>
-      <div data-platform-profiles data-revision="{{ login.revision }}">{% include 'platform_profiles.html' %}</div>
       <section class="panel auth-panel" aria-labelledby="wrangler-heading">
-        <div class="project-header"><h3 id="wrangler-heading">Cloudflare 登录</h3><span class="state" data-wrangler-status>{{ wrangler.status }}</span></div>
-        <p class="auth-description">登录后自动获取账号和数据库，创建连接配置。已登录时通常无需重复登录，授权到期后会尝试自动刷新。</p>
-        <form method="post" action="{{ url_for('change_platform', action='login') }}">
+        <div class="project-header"><h2 id="wrangler-heading">{{ icon('cloud') }}Cloudflare 登录</h2><span class="state" data-wrangler-status data-state="{{ wrangler.status }}">{{ wrangler.status }}</span></div>
+        <p class="auth-description">登录后自动获取账号和 D1 数据库，创建连接配置。授权到期后会尝试自动刷新。</p>
+        <form method="post" class="actions" action="{{ url_for('change_platform', action='login') }}">
           <input type="hidden" name="csrf" value="{{ csrf }}">
           <button class="primary" data-login-button{% if login.phase in ('starting', 'waiting', 'configuring') %} disabled{% endif %}>{{ '重新登录 Cloudflare' if wrangler.status == '已登录' else '登录 Cloudflare' }}</button>
           <button class="secondary" data-discover-button formaction="{{ url_for('change_platform', action='discover') }}"{% if login.phase in ('starting', 'waiting', 'configuring') %} disabled{% endif %}>自动获取连接配置</button>
@@ -55,8 +52,10 @@
           <details><summary>手动登录（高级）</summary><pre class="log">{{ login_command }}</pre></details>
         </details>
       </section>
+      <h2 id="connections-heading" class="profiles-title">连接配置</h2>
+      <div class="profiles" data-platform-profiles data-revision="{{ login.revision }}">{% include 'platform_profiles.html' %}</div>
     </section>
-    <aside aria-labelledby="connection-editor">
+    <aside class="connection-editor" aria-labelledby="connection-editor">
       <div class="panel">
         <h2 id="connection-editor">{{ '修改配置' if selected else '新增配置' }}</h2>
         {% if issue %}<p class="notice error" role="alert">{{ issue }}</p>{% endif %}
@@ -70,7 +69,7 @@
           <label>授权来源
             <select name="auth_source">{% for key, label in auth_labels.items() %}<option value="{{ key }}"{% if values.auth_source == key %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
           </label>
-          <label>API Token（仅此方式需要）
+          <label data-api-token{% if values.auth_source != 'token' %} hidden{% endif %}>API Token
             <input type="password" name="api_token" autocomplete="new-password" maxlength="512" placeholder="{{ '留空保留当前令牌' if selected and selected.auth_source == 'token' else '输入 Cloudflare API Token' }}">
           </label>
           <label class="check-option"><input type="checkbox" name="make_default" value="1"{% if selected and selected.id == default_id %} checked{% endif %}>设为新建项目的默认配置</label>
@@ -78,6 +77,7 @@
         </form>
       </div>
     </aside>
+    </div>
   </main>
 </body>
 </html>

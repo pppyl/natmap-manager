@@ -6,43 +6,43 @@
       <section id="manage-{{ project.slug }}" aria-labelledby="manage-name-{{ project.slug }}" data-project-panel hidden>
         <div class="section-heading editor-heading">
           <h2 id="manage-name-{{ project.slug }}" data-editor-project>{{ project.name }}</h2>
-          <button type="button" class="secondary" data-close-editor>收起</button>
+          <button type="button" class="icon-button" data-close-editor title="收起" aria-label="收起">{{ icon('cross') }}</button>
         </div>
         <section class="rdp-command" data-rdp-command hidden>
           <h3>远程桌面连接命令</h3>
           <div class="address-with-copy">
             <code data-rdp-command-text></code>
-            <button type="button" class="copy-address" data-copy-address="" data-address-label="远程桌面命令" aria-label="复制远程桌面命令" aria-live="polite">复制</button>
+            {{ copy_button('远程桌面命令') }}
           </div>
         </section>
           <section class="rdp-command" data-remote-lookup{% if not project.supports_remote_lookup %} hidden{% endif %}>
             <h3>外网链接</h3>
             <div class="actions" data-remote-link{% if not project.remote_link %} hidden{% endif %}>
               <a class="entry" href="{{ project.remote_link }}" target="_blank" rel="noopener noreferrer">打开连接地址页</a>
-              <button type="button" class="copy-address" data-copy-address="{{ project.remote_link }}" data-address-label="外网链接" aria-label="复制外网链接" aria-live="polite">复制</button>
+              {{ copy_button('外网链接', project.remote_link) }}
             </div>
             <p class="hint" data-remote-link-status{% if not project.remote_lookup_status %} hidden{% endif %}>{{ project.remote_lookup_status }}</p>
             <p class="form-error" data-remote-link-error role="status"{% if not project.remote_lookup_error %} hidden{% endif %}>{{ project.remote_lookup_error }}</p>
           </section>
-        <h3>修改配置</h3>
+        <h3>{{ icon('sliders') }}修改配置</h3>
         <form method="post" action="{{ url_for('save_project', _anchor='project-' ~ project.slug) }}" data-edit-form>
           <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="slug" value="{{ project.slug }}">
           <div class="edit-grid">
-            <label>项目名称<input name="name" value="{{ fields.name }}" maxlength="60" required></label>
+            <label class="full-field">项目名称<input name="name" value="{{ fields.name }}" maxlength="60" required></label>
             {% if project.manager_target %}
               <input type="hidden" name="target_port" value="{{ project.target_port }}">
               <input type="hidden" name="scheme" value="{{ project.scheme }}">
-              <label>登录用户名<input name="manager_username" value="{{ fields.manager_username if fields.manager_username is not none else project.manager_username }}" autocomplete="username" spellcheck="false" required></label>
-              <label>更改远程管理密码<input type="password" name="manager_password" autocomplete="new-password" placeholder="留空保留密码"></label>
+              <label class="full-field">登录用户名<input name="manager_username" value="{{ fields.manager_username if fields.manager_username is not none else project.manager_username }}" autocomplete="username" spellcheck="false" required></label>
+              <label class="full-field">更改远程管理密码<input type="password" name="manager_password" autocomplete="new-password" placeholder="留空保留密码"></label>
             {% else %}
-            <label>服务监听地址{{ target_host_input(fields.target_host if fields.target_host is not none else project.target_host) }}</label>
+            <label class="full-field">服务监听地址{{ target_host_input(fields.target_host if fields.target_host is not none else project.target_host) }}</label>
             <label>服务端口<input type="number" name="target_port" min="1" max="65535" value="{{ fields.target_port }}" required></label>
             <label>本地协议<select name="scheme">{{ scheme_options(fields.scheme, allow_web=project.own_entry) }}</select></label>
-            <label data-shared-entry-field{% if fields.scheme != 'tcp' %} hidden{% endif %}>共享固定入口
+            <label class="full-field" data-shared-entry-field{% if fields.scheme != 'tcp' %} hidden{% endif %}>共享固定入口
               <select name="shared_entry" data-exclude="{{ project.slug }}"{% if fields.scheme != 'tcp' %} disabled{% endif %}>{{ shared_entry_options(fields.shared_entry, project.slug) }}</select>
             </label>
             {% endif %}
-            <label>NATMap 本地端口（选填）<input type="number" name="bind_port" min="1" max="65535" value="{{ fields.bind_port if fields.bind_port is not none else '' }}" placeholder="留空自动分配"></label>
+            <label class="full-field">NATMap 本地端口（选填）<input type="number" name="bind_port" min="1" max="65535" value="{{ fields.bind_port if fields.bind_port is not none else '' }}" placeholder="留空自动分配"></label>
           </div>
           {% if project.manager_target %}
             <details class="advanced-settings"{% if edit_open %} open{% endif %}>
@@ -71,7 +71,7 @@
 
         {% if project.own_entry %}
           <section class="project-more" data-web-access{% if project.tcp %} hidden{% endif %}>
-            <h3>网页固定入口</h3>
+            <h3>{{ icon('link') }}网页固定入口</h3>
             {% if project.manager_target and project.scheme == 'http' %}
             <p class="hint">302 跳转到当前 HTTP 直连地址。</p>
             {% else %}
@@ -93,12 +93,12 @@
         {% endif %}
 
         <section class="project-more" aria-labelledby="manage-logs-{{ project.slug }}">
-          <h3 id="manage-logs-{{ project.slug }}">运行日志</h3>
+          <h3 id="manage-logs-{{ project.slug }}">{{ icon('terminal') }}运行日志</h3>
           {% if project.own_entry and project.own_entry != ('https://' ~ project.slug ~ '.pages.dev') %}
             <p class="hint project-detail">申请的子域名为 {{ project.slug }}.pages.dev</p>
           {% endif %}
           <p class="configuration-note" data-changes-pending role="status"{% if not project.changes_pending or project.phase == '正在重启' %} hidden{% endif %}>本地地址、端口或协议将在下次运行时生效。</p>
-          <p class="connection project-detail" data-detail{% if not project.detail %} hidden{% endif %}>{{ project.detail }}</p>
+          <p class="connection project-detail" data-detail{% if not project.status_message %} hidden{% endif %}>{{ project.status_message }}</p>
           <pre class="log" aria-label="运行日志" tabindex="0" data-log>{{ project.logs or '暂无日志。' }}</pre>
           <form method="post" action="{{ url_for('change', action='delete') }}" class="actions editor-delete">
             <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="slug" value="{{ project.slug }}">

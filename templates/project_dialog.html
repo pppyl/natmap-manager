@@ -5,7 +5,10 @@
   aria-describedby="create-error-{{ field }}"{% if issue and issue.field == field %} aria-invalid="true"{% endif %}
 {%- endmacro %}
 <dialog class="panel create-dialog" aria-labelledby="new-heading" data-create-dialog{% if open_create %} data-open{% endif %}>
-    <h2 id="new-heading">新建项目</h2>
+    <div class="section-heading dialog-heading">
+      <h2 id="new-heading">{{ icon('plus') }}新建项目</h2>
+      <button class="icon-button" type="button" aria-label="关闭" data-dismiss-create>{{ icon('cross') }}</button>
+    </div>
     {% set pending = draft and draft.busy %}
     {% set manager_target = values.target_kind == 'manager' or values.manager_target %}
     <form method="post" action="{{ url_for('create_project') }}" data-create-form data-draft="{{ draft.slug if draft else '' }}"
@@ -13,7 +16,7 @@
       <input type="hidden" name="csrf" value="{{ csrf }}">
       <input type="hidden" name="draft" value="{{ draft.slug if draft else '' }}">
       <fieldset class="create-fields" data-create-fields{% if pending %} disabled{% endif %}>
-        <label>项目名称
+        <label class="name-field">项目名称
           <input name="name" maxlength="60" placeholder="如「项目面板」" value="{{ values.name | default('') }}" {{ issue_attributes('name') }} required autofocus>
           {{ create_issue('name') }}
         </label>
@@ -24,7 +27,7 @@
           </select>
           {{ create_issue('target_kind') }}
         </label>
-        <label data-create-slug{% if values.shared_entry %} hidden{% endif %}>独立子域名<span data-tcp-entry-optional{% if values.scheme != 'tcp' or manager_target %} hidden{% endif %}>（选填）</span>
+        <label data-create-slug{% if values.shared_entry %} hidden{% endif %}><span>独立子域名<span data-tcp-entry-optional{% if values.scheme != 'tcp' or manager_target %} hidden{% endif %}>（选填）</span></span>
           <span class="suffix"><input name="slug" pattern="[a-z0-9]([a-z0-9\x2D]{0,38}[a-z0-9])?" maxlength="40" placeholder="workbench" value="{{ values.slug | default('') }}" {{ issue_attributes('slug') }}{% if values.shared_entry %} disabled{% elif values.scheme != 'tcp' or manager_target %} required{% endif %}><span>.pages.dev</span></span>
           {{ create_issue('slug') }}
         </label>
@@ -101,8 +104,8 @@
       </fieldset>
       {{ create_issue('form') }}
       <div class="actions create-actions">
-        <button class="primary" data-create-submit{% if pending %} disabled{% endif %}>{{ '创建中…' if pending else '创建项目' }}</button>
         <button type="button" class="secondary" data-close-create>{{ '关闭' if pending else '取消' }}</button>
+        <button class="primary" data-create-submit{% if pending %} disabled{% endif %}>{{ '创建中…' if pending else '创建项目' }}</button>
       </div>
     </form>
 </dialog>

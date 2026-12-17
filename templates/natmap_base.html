@@ -1,3 +1,4 @@
+{% from "ui.html" import masthead %}
 <!doctype html>
 {%- macro scheme_options(selected, allow_web=true) -%}
   {% for value, label in [('auto', '自动检测'), ('http', 'HTTP'), ('https', 'HTTPS'), ('tcp', 'TCP（远程桌面等）')] %}
@@ -24,21 +25,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}NATMap 管理{% endblock %}</title>
+  <title>{% block title %}项目管理 · NATMap{% endblock %}</title>
+  <script src="{{ url_for('static', filename='appearance.js') }}"></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='natmap.css') }}">
-  <script src="{{ url_for('static', filename='natmap.js') }}" defer></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='project-list.css') }}">
+  <script type="module" src="{{ url_for('static', filename='natmap.js') }}"></script>
 </head>
 <body>
   <datalist id="target-host-presets">
     <option value="127.0.0.1" label="本机 IPv4"></option>
     <option value="::1" label="本机 IPv6"></option>
   </datalist>
-  <header class="masthead">
-    <div class="shell masthead-row project-shell">
-      <div><h1>NATMap 管理</h1><p>管理本机项目的公网入口</p></div>
-      <nav class="masthead-nav" aria-label="管理导航"><a href="{{ url_for('platform_settings') }}">平台配置</a></nav>
-    </div>
-  </header>
+  {{ masthead() }}
   {% block content %}{% endblock %}
 </body>
 </html>
